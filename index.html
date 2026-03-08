@@ -695,8 +695,24 @@
         },
       };
 
+      function decodeUserToken(token) {
+        if (!token) return "";
+        try {
+          const normalized = token.replace(/-/g, "+").replace(/_/g, "/");
+          const padding = "=".repeat((4 - (normalized.length % 4)) % 4);
+          const decoded = atob(normalized + padding);
+          const prefix = "sbu2:";
+          if (!decoded.startsWith(prefix)) return "";
+          return decoded.slice(prefix.length).toLowerCase();
+        } catch (e) {
+          return "";
+        }
+      }
+
       const params = new URLSearchParams(window.location.search);
-      const userKey = (params.get("user") || "").toLowerCase();
+      const userKey =
+        decodeUserToken(params.get("u") || "") ||
+        (params.get("user") || "").toLowerCase();
       const userData = USERS[userKey];
 
       if (!userData) {
