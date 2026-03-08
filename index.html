@@ -220,16 +220,6 @@
         -webkit-tap-highlight-color: transparent;
       }
 
-      #musicBtn {
-        display: none;
-        width: 52px;
-        height: 52px;
-        font-size: 22px;
-        margin-top: 14px;
-        border-radius: 999px;
-        padding: 0;
-      }
-
       button:hover {
         transform: scale(1.1);
         box-shadow: 0 15px 35px rgba(214, 51, 132, 0.6);
@@ -449,6 +439,7 @@
       }
 
       #letterBtn {
+        display: none;
         margin-top: 0;
         border: 3px solid var(--text-dark);
         border-radius: 999px;
@@ -640,16 +631,12 @@
           <h1 id="heroTitle" class="animated-title">SBU2 Amazing</h1>
           <div id="money">0円</div>
           <p id="headphoneHint">🎧 Đeo tai nghe để trải nghiệm tốt nhất!</p>
-          <button id="spinBtn" onclick="startSpin()">🎵<br />SPIN</button>
-
-          <button id="musicBtn" onclick="toggleMusic()">⏸️</button>
+          <button id="spinBtn" onclick="startSpin()">SPIN</button>
 
           <div class="poem" id="poem"></div>
           <div class="action-row">
             <a id="giftLink" href="#" target="_blank">🎁 Nhận quà tại đây</a>
-            <button id="letterBtn" onclick="openLetter()">
-              💌 Mở thư chúc mừng
-            </button>
+            <button id="letterBtn" onclick="openLetter()">Mở thư</button>
           </div>
         </div>
       </div>
@@ -722,10 +709,10 @@
 
       const btn = document.getElementById("spinBtn");
       const display = document.getElementById("money");
-      const poemEl = document.getElementById("poem");
       const titleEl = document.getElementById("heroTitle");
 
       const giftLinkEl = document.getElementById("giftLink");
+      const letterBtnEl = document.getElementById("letterBtn");
       const letterModalEl = document.getElementById("letterModal");
       const letterTitleEl = document.getElementById("letterTitle");
       const letterContentEl = document.getElementById("letterContent");
@@ -743,10 +730,33 @@
           btn.disabled = true;
           display.innerText = FINAL_AMOUNT.toLocaleString() + "円";
           if (userData.giftLink) giftLinkEl.style.display = "inline-block";
+          letterBtnEl.style.display = "inline-block";
         }
       }
 
       let audio = null;
+
+      function ensureMusicPlaying() {
+        if (!userData || !userData.music) return;
+        if (!audio) {
+          audio = new Audio(userData.music);
+          audio.loop = true;
+        }
+        audio.play().catch(() => {});
+      }
+
+      if (userData && userData.music) {
+        ensureMusicPlaying();
+        const resumeMusic = () => {
+          ensureMusicPlaying();
+          window.removeEventListener("pointerdown", resumeMusic);
+          window.removeEventListener("keydown", resumeMusic);
+          window.removeEventListener("touchstart", resumeMusic);
+        };
+        window.addEventListener("pointerdown", resumeMusic, { once: true });
+        window.addEventListener("keydown", resumeMusic, { once: true });
+        window.addEventListener("touchstart", resumeMusic, { once: true });
+      }
 
       function animateTitle() {
         if (!titleEl) return;
@@ -801,7 +811,7 @@
         letterTitleEl.textContent = "";
         letterContentEl.textContent = "";
 
-        const titleText = "Gửi " + userData.name + " thân mến ❤";
+        const titleText = userData.name + " ❤";
         const bodyText = stripHtmlToText(userData.poem);
 
         letterTitleTimer = typeWriter(letterTitleEl, titleText, 55, () => {
@@ -827,15 +837,6 @@
         const storageKey = "gift_used_" + userKey;
         localStorage.setItem(storageKey, "true");
 
-        if (userData && userData.music) {
-          audio = new Audio(userData.music);
-          audio.play().catch(() => {});
-          document.getElementById("musicBtn").style.display = "inline-block";
-          audio.addEventListener("ended", () => {
-            document.getElementById("musicBtn").style.display = "none";
-          });
-        }
-
         let current = 0;
 
         const up = setInterval(() => {
@@ -847,18 +848,6 @@
           display.innerText =
             Math.min(current, MAX_AMOUNT).toLocaleString() + "円";
         }, 100);
-      }
-
-      function toggleMusic() {
-        if (!audio) return;
-        const btn = document.getElementById("musicBtn");
-        if (audio.paused) {
-          audio.play();
-          btn.textContent = "⏸️";
-        } else {
-          audio.pause();
-          btn.textContent = "▶️";
-        }
       }
 
       function randomFinalPhase() {
@@ -886,6 +875,7 @@
 
         launchFireworks();
         createRoses();
+        letterBtnEl.style.display = "inline-block";
         if (userData && userData.giftLink)
           giftLinkEl.style.display = "inline-block";
       }
